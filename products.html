@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>All Products — RedMart Superstore</title>
+<meta name="description" content="Browse all groceries, electronics, home goods, beauty and toys at RedMart Superstore.">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a href="#main" class="skip-link">Skip to content</a>
+<div id="announcement-bar" class="announcement"></div>
+<header class="site-header" id="site-header"></header>
+
+<main id="main">
+  <div class="page-hero">
+    <div class="container">
+      <div class="breadcrumb"><a href="index.html">Home</a> / Products</div>
+      <h1>All Products</h1>
+      <p class="muted" id="result-summary">Loading products…</p>
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head" style="align-items:center;">
+        <div class="cat-strip" id="cat-strip" style="flex:1"></div>
+        <select id="sort-select" style="padding:10px 14px; border-radius:8px; border:1.5px solid var(--line);">
+          <option value="default">Sort: Featured</option>
+          <option value="price-asc">Price: Low to High</option>
+          <option value="price-desc">Price: High to Low</option>
+          <option value="name">Name: A–Z</option>
+        </select>
+      </div>
+      <div class="product-grid" id="product-grid"></div>
+    </div>
+  </section>
+</main>
+
+<div id="wa-float"></div>
+<footer class="site-footer" id="site-footer"></footer>
+
+<script src="js/store.js"></script>
+<script src="js/site.js"></script>
+<script src="js/product-card.js"></script>
+<script>
+  const params = new URLSearchParams(location.search);
+  let activeCat = params.get("cat") || "all";
+  let activeQuery = (params.get("q") || "").toLowerCase();
+
+  function renderCatStrip() {
+    const cats = SS.getCategories(true);
+    const chips = [`<a class="cat-chip ${activeCat==='all'?'active':''}" data-cat="all" href="products.html">All</a>`]
+      .concat(cats.map(c => `<a class="cat-chip ${activeCat===c.id?'active':''}" data-cat="${c.id}" href="products.html?cat=${c.id}">${escapeHTML(c.name)}</a>`));
+    document.getElementById("cat-strip").innerHTML = chips.join("");
+  }
+
+  function applyFilters() {
+    let list = SS.getProducts();
+    if (activeCat !== "all") list = list.filter(p => p.category === activeCat);
+    if (activeQuery) {
+      list = list.filter(p => p.title.toLowerCase().includes(activeQuery) || p.shortDesc.toLowerCase().includes(activeQuery) || categoryName(p.category).toLowerCase().includes(activeQuery));
+    }
+    const sort = document.getElementById("sort-select").value;
+    const priceOf = p => SS.isOfferLive(p) && p.discountPrice ? p.discountPrice : p.price;
+    if (sort === "price-asc") list = [...list].sort((a,b) => priceOf(a) - priceOf(b));
+    if (sort === "price-desc") list = [...list].sort((a,b) => priceOf(b) - priceOf(a));
+    if (sort === "name") list = [...list].sort((a,b) => a.title.localeCompare(b.title));
+
+    document.getElementById("result-summary").textContent =
+      `${list.length} product${list.length===1?"":"s"}${activeQuery ? ` for "${activeQuery}"` : ""}${activeCat!=="all" ? ` in ${categoryName(activeCat)}` : ""}`;
+    renderProductGrid(document.getElementById("product-grid"), list);
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    renderCatStrip();
+    applyFilters();
+    document.getElementById("sort-select").addEventListener("change", applyFilters);
+  });
+</script>
+</body>
+</html>

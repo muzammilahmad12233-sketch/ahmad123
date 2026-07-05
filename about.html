@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>About Us — RedMart Superstore</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a href="#main" class="skip-link">Skip to content</a>
+<div id="announcement-bar" class="announcement"></div>
+<header class="site-header" id="site-header"></header>
+
+<main id="main">
+  <div class="page-hero">
+    <div class="container">
+      <div class="breadcrumb"><a href="index.html">Home</a> / About</div>
+      <h1 id="about-name">About Us</h1>
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="container about-hero">
+      <div>
+        <span class="eyebrow">Our Story</span>
+        <p id="about-desc" style="font-size:16px; line-height:1.7;"></p>
+        <div class="value-grid">
+          <div class="value-card"><h3 style="font-size:16px;">🎯 Our Mission</h3><p class="muted" id="about-mission"></p></div>
+          <div class="value-card"><h3 style="font-size:16px;">🔭 Our Vision</h3><p class="muted" id="about-vision"></p></div>
+        </div>
+      </div>
+      <img id="about-img-1" src="" alt="Our store">
+    </div>
+  </section>
+
+  <section class="section" style="background:var(--cream)">
+    <div class="container">
+      <div class="section-head"><h2>Inside RedMart</h2></div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;" id="about-gallery"></div>
+    </div>
+  </section>
+</main>
+
+<div id="wa-float"></div>
+<footer class="site-footer" id="site-footer"></footer>
+
+<script src="js/store.js"></script>
+<script src="js/site.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const about = SS.getAbout();
+    document.title = "About " + about.storeName + " — RedMart Superstore";
+    document.getElementById("about-name").textContent = "About " + about.storeName;
+    document.getElementById("about-desc").textContent = about.desc;
+    document.getElementById("about-mission").textContent = about.mission;
+    document.getElementById("about-vision").textContent = about.vision;
+    document.getElementById("about-img-1").src = about.images[0] || "";
+    document.getElementById("about-gallery").innerHTML = about.images.map(img =>
+      `<img src="${img}" style="border-radius:10px; aspect-ratio:4/3; object-fit:cover;" alt="Store photo">`).join("");
+  });
+</script>
+</body>
+</html>

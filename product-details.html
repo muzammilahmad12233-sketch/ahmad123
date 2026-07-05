@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title id="page-title">Product — RedMart Superstore</title>
+<meta name="description" content="View product details, specifications and pricing at RedMart Superstore.">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a href="#main" class="skip-link">Skip to content</a>
+<div id="announcement-bar" class="announcement"></div>
+<header class="site-header" id="site-header"></header>
+
+<main id="main">
+  <div class="container" style="padding-top:20px;">
+    <div class="breadcrumb"><a href="index.html">Home</a> / <a href="products.html">Products</a> / <span id="crumb-title">Product</span></div>
+  </div>
+
+  <section class="section" style="padding-top:14px;">
+    <div class="container" id="pd-root">
+      <div class="spinner"></div>
+    </div>
+  </section>
+
+  <section class="section" style="background:var(--cream);" id="related-section">
+    <div class="container">
+      <div class="section-head"><h2>Related Products</h2></div>
+      <div class="product-grid" id="related-grid"></div>
+    </div>
+  </section>
+</main>
+
+<div id="wa-float"></div>
+<footer class="site-footer" id="site-footer"></footer>
+
+<script src="js/store.js"></script>
+<script src="js/site.js"></script>
+<script src="js/product-card.js"></script>
+<script>
+  const id = new URLSearchParams(location.search).get("id");
+  const settings = SS.getSettings();
+  const product = SS.getProduct(id);
+  const root = document.getElementById("pd-root");
+
+  if (!product) {
+    root.innerHTML = `<div class="empty-state"><div class="emoji">🔍</div><h3>Product not found</h3><p class="muted">It may have been removed.</p><a href="products.html" class="btn btn-primary" style="margin-top:14px;">Browse Products</a></div>`;
+    document.getElementById("related-section").style.display = "none";
+  } else {
+    document.title = product.title + " — RedMart Superstore";
+    document.getElementById("page-title").textContent = product.title + " — RedMart Superstore";
+    document.getElementById("crumb-title").textContent = product.title;
+
+    const offerLive = SS.isOfferLive(product);
+    const price = offerLive && product.discountPrice ? product.discountPrice : product.price;
+    const waText = encodeURIComponent(`Hi! I'd like to order: ${product.title} (${settings.currency}${price})`);
+    const isFav = SS.isFavorite(product.id);
+
+    root.innerHTML = `
+      <div class="pd-wrap">
+        <div>
+          <div class="pd-gallery-main" id="zoom-box">
+            <img src="${product.images[0]}" id="main-img" alt="${escapeHTML(product.title)}">
+          </div>
+          <div class="pd-thumbs" id="thumbs">
+            ${product.images.map((img,i) => `<img src="${img}" class="${i===0?'active':''}" data-src="${img}" alt="View ${i+1}">`).join("")}
+          </div>
+          <p class="muted" style="font-size:12px; margin-top:8px;">Click the main image to zoom in.</p>
+        </div>
+        <div class="pd-info">
+          <span class="p-cat">${escapeHTML(categoryName(product.category))}</span>
+          <h1>${escapeHTML(product.title)}</h1>
+          <p class="muted">${escapeHTML(product.shortDesc)} · <strong style="color:var(--success)">${escapeHTML(product.stock)}</strong></p>
+          <div class="p-price-row" style="margin:14px 0;">
+            <span class="p-price" style="font-size:28px;">${settings.currency}${Number(price).toFixed(2)}</span>
+            ${offerLive && product.discountPrice ? `<span class="p-price-old" style="font-size:16px;">${settings.currency}${Number(product.price).toFixed(2)}</span><span class="p-badge offer">-${product.offer.percent}%</span>` : ""}
+          </div>
+          <div style="display:flex; gap:10px; align-items:center; margin-bottom:20px;">
+            <div class="qty-control">
+              <button id="qty-minus" aria-label="Decrease quantity">−</button>
+              <input id="qty-input" value="1" inputmode="numeric" aria-label="Quantity">
+              <button id="qty-plus" aria-label="Increase quantity">+</button>
+            </div>
+            <button class="btn-icon" id="fav-btn" style="width:44px;height:44px;font-size:18px;" aria-label="Toggle favorite">${isFav ? "♥" : "♡"}</button>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <button class="btn btn-primary" id="add-cart-btn">Add to Cart</button>
+            <button class="btn btn-outline" id="order-now-btn">Order Now</button>
+            <a class="btn btn-whatsapp" style="grid-column:1/-1;" href="https://wa.me/${settings.whatsapp}?text=${waText}" target="_blank" rel="noopener">Order via WhatsApp</a>
+          </div>
+
+          <div class="tabs">
+            <button class="tab-btn active" data-tab="desc">Description</button>
+            <button class="tab-btn" data-tab="specs">Specifications</button>
+          </div>
+          <div class="tab-panel active" id="tab-desc"><p>${escapeHTML(product.fullDesc)}</p></div>
+          <div class="tab-panel" id="tab-specs">
+            <table class="pd-specs">${product.specs.map(s => `<tr><td>${escapeHTML(s.k)}</td><td>${escapeHTML(s.v)}</td></tr>`).join("")}</table>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // gallery
+    const mainImg = document.getElementById("main-img");
+    const zoomBox = document.getElementById("zoom-box");
+    document.getElementById("thumbs").addEventListener("click", e => {
+      const t = e.target.closest("img"); if (!t) return;
+      mainImg.src = t.dataset.src;
+      document.querySelectorAll("#thumbs img").forEach(i => i.classList.remove("active"));
+      t.classList.add("active");
+    });
+    zoomBox.addEventListener("click", () => zoomBox.classList.toggle("zoomed"));
+
+    // tabs
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // qty
+    const qtyInput = document.getElementById("qty-input");
+    document.getElementById("qty-minus").onclick = () => qtyInput.value = Math.max(1, (+qtyInput.value || 1) - 1);
+    document.getElementById("qty-plus").onclick = () => qtyInput.value = (+qtyInput.value || 1) + 1;
+
+    // fav
+    document.getElementById("fav-btn").onclick = (e) => {
+      SS.toggleFavorite(product.id);
+      const active = SS.isFavorite(product.id);
+      e.target.textContent = active ? "♥" : "♡";
+      updateBadges();
+      showToast(active ? "Added to favorites" : "Removed from favorites");
+    };
+
+    // cart
+    document.getElementById("add-cart-btn").onclick = () => {
+      SS.addToCart(product.id, +qtyInput.value || 1);
+      updateBadges();
+      showToast("Added to cart");
+    };
+    document.getElementById("order-now-btn").onclick = () => {
+      SS.addToCart(product.id, +qtyInput.value || 1);
+      window.location.href = "cart.html";
+    };
+
+    // related
+    const related = SS.getProducts().filter(p => p.category === product.category && p.id !== product.id).slice(0, 4);
+    if (related.length) renderProductGrid(document.getElementById("related-grid"), related);
+    else document.getElementById("related-section").style.display = "none";
+  }
+</script>
+</body>
+</html>

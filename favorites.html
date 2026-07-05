@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Your Favorites — RedMart Superstore</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a href="#main" class="skip-link">Skip to content</a>
+<div id="announcement-bar" class="announcement"></div>
+<header class="site-header" id="site-header"></header>
+
+<main id="main">
+  <div class="page-hero">
+    <div class="container">
+      <div class="breadcrumb"><a href="index.html">Home</a> / Favorites</div>
+      <h1>Your Favorites</h1>
+    </div>
+  </div>
+  <section class="section">
+    <div class="container">
+      <div class="product-grid" id="fav-grid"></div>
+    </div>
+  </section>
+</main>
+
+<div id="wa-float"></div>
+<footer class="site-footer" id="site-footer"></footer>
+
+<script src="js/store.js"></script>
+<script src="js/site.js"></script>
+<script src="js/product-card.js"></script>
+<script>
+  function renderFavs() {
+    const ids = SS.getFavorites();
+    const products = ids.map(id => SS.getProduct(id)).filter(Boolean);
+    const grid = document.getElementById("fav-grid");
+    if (!products.length) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="emoji">♡</div><h3>No favorites yet</h3><p class="muted">Tap the heart icon on any product to save it here.</p><a href="products.html" class="btn btn-primary" style="margin-top:14px;">Browse Products</a></div>`;
+      return;
+    }
+    renderProductGrid(grid, products);
+    // re-render if a favorite is removed from this page
+    grid.querySelectorAll("[data-fav]").forEach(btn => {
+      btn.addEventListener("click", () => setTimeout(renderFavs, 50));
+    });
+  }
+  document.addEventListener("DOMContentLoaded", renderFavs);
+</script>
+</body>
+</html>

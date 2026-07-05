@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Your Cart — RedMart Superstore</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a href="#main" class="skip-link">Skip to content</a>
+<div id="announcement-bar" class="announcement"></div>
+<header class="site-header" id="site-header"></header>
+
+<main id="main">
+  <div class="page-hero">
+    <div class="container">
+      <div class="breadcrumb"><a href="index.html">Home</a> / Cart</div>
+      <h1>Your Cart</h1>
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="container" id="cart-root" style="display:grid; grid-template-columns:2fr 1fr; gap:32px; align-items:start;">
+      <div id="cart-items"></div>
+      <aside class="cart-summary" id="cart-summary"></aside>
+    </div>
+  </section>
+</main>
+
+<div id="wa-float"></div>
+<footer class="site-footer" id="site-footer"></footer>
+
+<script src="js/store.js"></script>
+<script src="js/site.js"></script>
+<script src="js/product-card.js"></script>
+<script>
+  const settings = SS.getSettings();
+  let coupon = null;
+
+  function render() {
+    const cart = SS.getCart();
+    const itemsEl = document.getElementById("cart-items");
+    const root = document.getElementById("cart-root");
+
+    if (!cart.length) {
+      root.style.gridTemplateColumns = "1fr";
+      itemsEl.innerHTML = `<div class="empty-state"><div class="emoji">🛒</div><h3>Your cart is empty</h3><p class="muted">Add some products to get started.</p><a href="products.html" class="btn btn-primary" style="margin-top:14px;">Browse Products</a></div>`;
+      document.getElementById("cart-summary").style.display = "none";
+      return;
+    }
+    document.getElementById("cart-summary").style.display = "block";
+    root.style.gridTemplateColumns = "2fr 1fr";
+
+    const rows = cart.map(line => {
+      const p = SS.getProduct(line.id);
+      if (!p) return "";
+      const offerLive = SS.isOfferLive(p);
+      const price = offerLive && p.discountPrice ? p.discountPrice : p.price;
+      return `
+      <tr data-id="${p.id}">
+        <td><div class="cart-item"><img src="${p.images[0]}" alt=""><div><div class="p-title">${escapeHTML(p.title)}</div><div class="muted" style="font-size:12px;">${escapeHTML(categoryName(p.category))}</div></div></div></td>
+        <td>${settings.currency}${price.toFixed(2)}</td>
+        <td><div class="qty-control"><button class="q-minus">−</button><input class="q-input" value="${line.qty}"><button class="q-plus">+</button></div></td>
+        <td>${settings.currency}${(price * line.qty).toFixed(2)}</td>
+        <td><button class="btn-icon remove-btn" aria-label="Remove item">✕</button></td>
+      </tr>`;
+    }).join("");
+
+    itemsEl.innerHTML = `
+      <table class="cart-table">
+        <thead><tr><th>Product</th><th>Price</th><th>Qty</th><th>Subtotal</th><th></th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+
+    itemsEl.querySelectorAll("tr").forEach(row => {
+      const pid = row.dataset.id;
+      row.querySelector(".q-minus").onclick = () => { const inp = row.querySelector(".q-input"); const v = Math.max(1, (+inp.value||1)-1); SS.updateCartQty(pid, v); render(); };
+      row.querySelector(".q-plus").onclick = () => { const inp = row.querySelector(".q-input"); const v = (+inp.value||1)+1; SS.updateCartQty(pid, v); render(); };
+      row.querySelector(".q-input").addEventListener("change", e => { SS.updateCartQty(pid, Math.max(1, +e.target.value||1)); render(); });
+      row.querySelector(".remove-btn").onclick = () => { SS.removeFromCart(pid); render(); updateBadges(); showToast("Item removed"); };
+    });
+
+    renderSummary(cart);
+    updateBadges();
+  }
+
+  function renderSummary(cart) {
+    const subtotal = cart.reduce((s, line) => {
+      const p = SS.getProduct(line.id); if (!p) return s;
+      const offerLive = SS.isOfferLive(p);
+      const price = offerLive && p.discountPrice ? p.discountPrice : p.price;
+      return s + price * line.qty;
+    }, 0);
+    const delivery = subtotal > 0 ? settings.deliveryCharge : 0;
+    const discount = coupon ? subtotal * coupon.pct : 0;
+    const total = subtotal - discount + delivery;
+
+    document.getElementById("cart-summary").innerHTML = `
+      <h3>Order Summary</h3>
+      <div class="coupon-row">
+        <input type="text" id="coupon-input" placeholder="Coupon code (try SAVE10)">
+        <button class="btn btn-ghost btn-sm" id="apply-coupon">Apply</button>
+      </div>
+      ${coupon ? `<p style="color:var(--success); font-size:13px; margin:-6px 0 14px;">Coupon "${coupon.code}" applied (-${coupon.pct*100}%)</p>` : ""}
+      <div class="row"><span>Subtotal</span><span>${settings.currency}${subtotal.toFixed(2)}</span></div>
+      ${discount ? `<div class="row"><span>Discount</span><span>-${settings.currency}${discount.toFixed(2)}</span></div>` : ""}
+      <div class="row"><span>Delivery</span><span>${settings.currency}${delivery.toFixed(2)}</span></div>
+      <div class="row total"><span>Total</span><span>${settings.currency}${total.toFixed(2)}</span></div>
+      <button class="btn btn-primary btn-block" id="checkout-btn" style="margin-top:14px;">Proceed to Checkout</button>
+      <a class="btn btn-whatsapp btn-block" style="margin-top:10px;" id="wa-checkout" href="#" target="_blank" rel="noopener">Order via WhatsApp</a>
+    `;
+    document.getElementById("apply-coupon").onclick = () => {
+      const code = document.getElementById("coupon-input").value.trim().toUpperCase();
+      if (code === "SAVE10") { coupon = { code, pct: 0.10 }; showToast("Coupon applied!"); }
+      else if (code) showToast("Invalid coupon code");
+      renderSummary(cart);
+    };
+    document.getElementById("checkout-btn").onclick = () => showToast("Checkout requires backend integration — see Admin ▸ Backend Connection");
+    const lines = cart.map(l => { const p = SS.getProduct(l.id); return p ? `${l.qty}x ${p.title}` : ""; }).filter(Boolean).join(", ");
+    document.getElementById("wa-checkout").href = `https://wa.me/${settings.whatsapp}?text=${encodeURIComponent("Hi! I'd like to order: " + lines + ` — Total: ${settings.currency}${total.toFixed(2)}`)}`;
+  }
+
+  document.addEventListener("DOMContentLoaded", render);
+</script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contact Us — RedMart Superstore</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a href="#main" class="skip-link">Skip to content</a>
+<div id="announcement-bar" class="announcement"></div>
+<header class="site-header" id="site-header"></header>
+
+<main id="main">
+  <div class="page-hero">
+    <div class="container">
+      <div class="breadcrumb"><a href="index.html">Home</a> / Contact</div>
+      <h1>Contact Us</h1>
+      <p class="muted">We'd love to hear from you — reach out any way that's convenient.</p>
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="container contact-grid">
+      <div>
+        <h2 style="font-size:20px;">Send us a message</h2>
+        <form id="contact-form">
+          <div class="form-field"><label for="cf-name">Full Name</label><input id="cf-name" required placeholder="Jane Doe"></div>
+          <div class="form-field"><label for="cf-email">Email</label><input id="cf-email" type="email" required placeholder="jane@example.com"></div>
+          <div class="form-field"><label for="cf-subject">Subject</label><input id="cf-subject" placeholder="How can we help?"></div>
+          <div class="form-field"><label for="cf-msg">Message</label><textarea id="cf-msg" rows="5" required placeholder="Write your message..."></textarea></div>
+          <button class="btn btn-primary btn-block" type="submit">Send Message</button>
+        </form>
+      </div>
+      <div>
+        <h2 style="font-size:20px;">Store Information</h2>
+        <div class="contact-info-card"><div class="ic">📞</div><div><strong>Phone</strong><br><span id="c-phone" class="muted"></span></div></div>
+        <div class="contact-info-card"><div class="ic">💬</div><div><strong>WhatsApp</strong><br><a id="c-whatsapp" target="_blank" rel="noopener" class="muted"></a></div></div>
+        <div class="contact-info-card"><div class="ic">✉️</div><div><strong>Email</strong><br><span id="c-email" class="muted"></span></div></div>
+        <div class="contact-info-card"><div class="ic">📍</div><div><strong>Address</strong><br><span id="c-address" class="muted"></span></div></div>
+        <iframe class="map-embed" id="c-map" loading="lazy" title="Store location"></iframe>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="background:var(--cream)">
+    <div class="container">
+      <div class="section-head"><h2>Our Branches</h2></div>
+      <div id="branches" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px;"></div>
+    </div>
+  </section>
+</main>
+
+<div id="wa-float"></div>
+<footer class="site-footer" id="site-footer"></footer>
+
+<script src="js/store.js"></script>
+<script src="js/site.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const c = SS.getContact();
+    document.getElementById("c-phone").textContent = c.phone;
+    const wa = document.getElementById("c-whatsapp");
+    wa.href = "https://wa.me/" + c.whatsapp; wa.textContent = "+" + c.whatsapp;
+    document.getElementById("c-email").textContent = c.email;
+    document.getElementById("c-address").textContent = c.address;
+    document.getElementById("c-map").src = c.map;
+
+    document.getElementById("branches").innerHTML = SS.getBranches().map(b => `
+      <div class="branch-card" style="background:#fff;">
+        <h3 style="font-size:16px;">${escapeHTML(b.name)}</h3>
+        <p class="muted" style="font-size:14px;">📍 ${escapeHTML(b.address)}</p>
+        <p class="muted" style="font-size:14px;">📞 ${escapeHTML(b.phone)}</p>
+        <iframe class="map-embed" style="height:150px; margin-top:10px;" src="${escapeHTML(b.map)}" loading="lazy" title="${escapeHTML(b.name)} map"></iframe>
+      </div>`).join("");
+
+    document.getElementById("contact-form").addEventListener("submit", e => {
+      e.preventDefault();
+      showToast("Message sent! We'll get back to you soon.");
+      e.target.reset();
+    });
+  });
+</script>
+</body>
+</html>

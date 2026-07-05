@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Today's Offers — RedMart Superstore</title>
+<meta name="description" content="Live, time-limited offers and discounted products at RedMart Superstore.">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a href="#main" class="skip-link">Skip to content</a>
+<div id="announcement-bar" class="announcement"></div>
+<header class="site-header" id="site-header"></header>
+
+<main id="main">
+  <div class="offer-strip">
+    <div class="container">
+      <div class="breadcrumb" style="color:#ffd7d7;"><a href="index.html" style="color:#ffd7d7">Home</a> / Offers</div>
+      <h1>Today's Offers</h1>
+      <p style="opacity:.9">Live, time-limited discounts — updated automatically by our Admin Panel.</p>
+      <span class="countdown-tag" id="offer-count"></span>
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="container">
+      <div class="product-grid" id="offers-grid"></div>
+    </div>
+  </section>
+</main>
+
+<div id="wa-float"></div>
+<footer class="site-footer" id="site-footer"></footer>
+
+<script src="js/store.js"></script>
+<script src="js/site.js"></script>
+<script src="js/product-card.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const live = SS.getProducts().filter(p => SS.isOfferLive(p));
+    document.getElementById("offer-count").textContent = `${live.length} live offer${live.length===1?"":"s"} right now`;
+    const grid = document.getElementById("offers-grid");
+    if (!live.length) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="emoji">⏳</div><h3>No live offers right now</h3><p class="muted">Check back soon — the Admin can enable new offers anytime.</p></div>`;
+      return;
+    }
+    renderProductGrid(grid, live);
+  });
+</script>
+</body>
+</html>
